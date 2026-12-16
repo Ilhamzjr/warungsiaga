@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "network": "warungsiaga.network.json",
+  "description": "Ask about WarungSiaga staple-goods stock and prices, opening hours and address, fill your cart, and place a pickup order. Payment is cash or QRIS at the warung; no online payment.",
+  "sample_queries": [
+    "Beras 5 kg masih ada? Berapa harganya?",
+    "Pesan 2 kopi sachet dan 1 gula pasir untuk diambil nanti.",
+    "Warung buka sampai jam berapa?",
+    "Stok gas LPG 3 kg berapa?"
+  ],
+  "site": {
+    "name": "WarungSiaga",
+    "url": "https://ilhamzjr.github.io/warungsiaga/"
+  },
+  "runtime": {
+    "type": "in-browser",
+    "entry": "index.html",
+    "requires_api_key": false,
+    "requires_payment": false
+  },
+  "tools": ["website_get_warung_state", "website_add_to_cart", "website_place_pickup_order"]
+}
