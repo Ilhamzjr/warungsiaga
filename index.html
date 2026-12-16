@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WarungSiaga — Warung Agent-Ready Indonesia</title>
+<meta name="description" content="WarungSiaga: warung kelontong Indonesia yang bisa ditanya dan dipesan oleh agen AI maupun manusia. Cek stok, harga, jam buka, dan buat pesanan ambil di tempat.">
+<link rel="agent-manifest" href="agent-manifest.json">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fff8ec;color:#1c1917}
+header{background:#14532d;color:#fff;padding:28px 20px}
+h1{margin:0;font-size:40px}.sub{opacity:.9;max-width:760px}
+main{max-width:1080px;margin:auto;padding:20px;display:grid;grid-template-columns:1.2fr .8fr;gap:20px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e7e5e4;border-radius:16px;padding:18px;box-shadow:0 4px 20px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.item{border:1px solid #e7e5e4;border-radius:12px;padding:12px}
+button{background:#16a34a;color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+button.alt{background:#f59e0b;color:#111}
+input{width:100%;padding:12px;border:1px solid #d6d3d1;border-radius:10px;box-sizing:border-box}
+#chat{height:320px;overflow:auto;border:1px solid #e7e5e4;border-radius:12px;padding:12px;margin-bottom:10px;background:#fafaf9}
+.msg{margin:8px 0}.me{text-align:right}.bubble{display:inline-block;padding:9px 12px;border-radius:14px;background:#dcfce7;max-width:85%;text-align:left;white-space:pre-wrap}
+.me .bubble{background:#14532d;color:#fff}
+.badge{display:inline-block;background:#fef3c7;border-radius:999px;padding:3px 10px;font-size:13px}
+code{background:#f5f5f4;padding:2px 6px;border-radius:6px}
+a{color:#15803d}
+</style>
+</head>
+<body>
+<header>
+<h1>🛒 WarungSiaga</h1>
+<p class="sub">Warung kelontong Indonesia yang <b>agent-ready</b>: manusia dan agen AI sama-sama bisa cek stok &amp; harga, tanya jam buka, menyusun daftar belanja, dan membuat pesanan ambil di tempat — tanpa aplikasi, tanpa kartu, bayar tunai/QRIS di warung.</p>
+<p><span class="badge">Buka setiap hari 06.00–22.00 WIB</span> <span class="badge">Jl. Siaga Raya No. 1, Jakarta Selatan</span></p>
+</header>
+<main>
+<section class="card">
+<h2>Katalog &amp; stok hari ini</h2>
+<div class="grid" id="catalog"></div>
+<h3>Untuk agen AI</h3>
+<p>Situs ini menerbitkan agent network yang conforming di <a href="warungsiaga.network.json"><code>warungsiaga.network.json</code></a> dan manifest di <a href="agent-manifest.json"><code>agent-manifest.json</code></a>. Runtime agen berjalan sepenuhnya di browser ini (tanpa server, tanpa API key): ia membaca katalog yang sama dengan yang dilihat manusia, menjawab dari fakta situs, dan tidak pernah meminta kata sandi atau data kartu.</p>
+</section>
+<section class="card">
+<h2>Tanya WarungSiaga 🤖</h2>
+<div id="chat"></div>
+<form id="ask"><input id="q" placeholder="Contoh: beras masih ada? pesan 2 kopi dan 1 gula" autocomplete="off"><p><button type="submit">Kirim</button> <button type="button" class="alt" id="order">Buat pesanan ambil di tempat</button></p></form>
+<h3>Keranjang</h3><div id="cart">Kosong. Klik “+ Keranjang” atau minta lewat chat.</div>
+<p id="receipt"></p>
+</section>
+</main>
+<footer style="text-align:center;padding:20px">WarungSiaga — dibangun untuk Open Agentic Web Challenge. Modal nol: GitHub Pages, tanpa kartu/KYC.</footer>
+<script>
+const CATALOG=[
+{id:'beras-5kg',name:'Beras 5 kg',price:68000,stock:14,unit:'karung',keywords:['beras','nasi']},
+{id:'minyak-1l',name:'Minyak goreng 1 L',price:19000,stock:22,unit:'botol',keywords:['minyak','goreng']},
+{id:'gula-1kg',name:'Gula pasir 1 kg',price:17500,stock:9,unit:'bungkus',keywords:['gula']},
+{id:'kopi-sachet',name:'Kopi sachet',price:2000,stock:120,unit:'sachet',keywords:['kopi']},
+{id:'mie-instan',name:'Mie instan',price:3500,stock:86,unit:'bungkus',keywords:['mie','indomie']},
+{id:'telur-1kg',name:'Telur ayam 1 kg',price:29000,stock:7,unit:'kg',keywords:['telur']},
+{id:'gas-3kg',name:'Gas LPG 3 kg',price:22000,stock:5,unit:'tabung',keywords:['gas','lpg','elpiji']},
+{id:'air-galon',name:'Air galon 19 L',price:20000,stock:11,unit:'galon',keywords:['air','galon']}
+];
+const INFO={hours:'Setiap hari 06.00–22.00 WIB',address:'Jl. Siaga Raya No. 1, Jakarta Selatan',payment:'Tunai atau QRIS di warung saat pengambilan. Situs ini tidak menerima pembayaran online dan tidak meminta data kartu.'};
+const cart=new Map();const rp=n=>'Rp'+n.toLocaleString('id-ID');
+function renderCatalog(){document.getElementById('catalog').innerHTML=CATALOG.map(i=>`<div class="item"><b>${i.name}</b><br>${rp(i.price)} / ${i.unit}<br>Stok: ${i.stock}<br><button onclick="add('${i.id}',1)">+ Keranjang</button></div>`).join('')}
+function renderCart(){const el=document.getElementById('cart');if(!cart.size){el.textContent='Kosong. Klik “+ Keranjang” atau minta lewat chat.';return}let total=0;el.innerHTML=[...cart].map(([id,q])=>{const i=CATALOG.find(x=>x.id===id);total+=i.price*q;return `${q} × ${i.name} — ${rp(i.price*q)}`}).join('<br>')+`<br><b>Total: ${rp(total)}</b>`}
+function add(id,q){const i=CATALOG.find(x=>x.id===id);const cur=cart.get(id)||0;if(cur+q>i.stock)return `Maaf, stok ${i.name} hanya ${i.stock} ${i.unit}.`;cart.set(id,cur+q);renderCart();return `Ditambahkan: ${q} × ${i.name} (${rp(i.price*q)}).`}
+function say(text,me){const c=document.getElementById('chat');c.innerHTML+=`<div class="msg ${me?'me':''}"><span class="bubble">${text}</span></div>`;c.scrollTop=c.scrollHeight}
+// Agent runtime (in-browser): deterministic tools over the same facts humans see.
+const tools={
+ get_warung_state:()=>({ok:true,info:INFO,catalog:CATALOG,cart:[...cart].map(([id,qty])=>({id,qty}))}),
+ add_to_cart:({id,qty})=>({ok:true,message:add(id,qty)}),
+ place_pickup_order:()=>{if(!cart.size)return{ok:false,reason:'Keranjang kosong'};let total=0;const lines=[...cart].map(([id,q])=>{const i=CATALOG.find(x=>x.id===id);total+=i.price*q;return `${q} × ${i.name}`});const code='WS-'+Math.random().toString(36).slice(2,7).toUpperCase();cart.clear();renderCart();return{ok:true,code,lines,total,payment:INFO.payment}}
+};
+window.WarungSiagaAgent={tools,network:'warungsiaga.network.json',manifest:'agent-manifest.json'};
+function answer(raw){
+ const s=raw.toLowerCase();
+ if(/jam|buka|tutup/.test(s))return `Kami buka ${INFO.hours}.`;
+ if(/alamat|lokasi|di mana|dimana/.test(s))return `Alamat kami: ${INFO.address}.`;
+ if(/bayar|pembayaran|qris|tunai|kartu/.test(s))return INFO.payment;
+ const found=CATALOG.filter(i=>i.keywords.some(k=>s.includes(k)));
+ if(/pesan|beli|tambah|ambil|order/.test(s)&&found.length){return found.map(i=>{const m=s.match(new RegExp('(\\d+)\\s*(?:\\w+\\s*)?'+i.keywords[0]));return add(i.id,m?parseInt(m[1]):1)}).join('\n')+'\nKlik “Buat pesanan ambil di tempat” untuk mendapatkan kode pengambilan.'}
+ if(found.length)return found.map(i=>`${i.name}: ${rp(i.price)}/${i.unit}, stok ${i.stock}.`).join('\n');
+ if(/stok|harga|jual|katalog|menu|apa saja/.test(s))return CATALOG.map(i=>`${i.name} — ${rp(i.price)}, stok ${i.stock}`).join('\n');
+ return 'Saya bisa membantu cek stok & harga (beras, minyak, gula, kopi, mie, telur, gas, air galon), jam buka, alamat, cara bayar, dan menyusun pesanan ambil di tempat. Coba: “pesan 2 kopi dan 1 gula”.';
+}
+document.getElementById('ask').addEventListener('submit',e=>{e.preventDefault();const q=document.getElementById('q');if(!q.value.trim())return;say(q.value,true);say(answer(q.value));q.value=''});
+document.getElementById('order').addEventListener('click',()=>{const r=tools.place_pickup_order();const t=r.ok?`✅ Pesanan diterima! Kode pengambilan: ${r.code}\n${r.lines.join('\n')}\nTotal ${rp(r.total)} — ${r.payment}`:`Belum bisa: ${r.reason}.`;document.getElementById('receipt').innerText=t;say(t)});
+renderCatalog();renderCart();
+say('Halo! Saya agen WarungSiaga. Tanya stok/harga, atau pesan langsung, misalnya: “pesan 2 kopi dan 1 gula”.');
+</script>
+</body>
+</html>
