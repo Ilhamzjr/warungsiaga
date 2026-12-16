@@ -1,0 +1,58 @@
+{
+  "metadata": {
+    "description": "WarungSiaga: tanya stok dan harga kebutuhan pokok, jam buka dan alamat warung kelontong Indonesia, susun keranjang, dan buat pesanan ambil di tempat. Bayar tunai atau QRIS di warung; tidak ada pembayaran online.",
+    "sample_queries": [
+      "Beras 5 kg masih ada? Berapa harganya?",
+      "Pesan 2 kopi sachet dan 1 gula pasir untuk diambil nanti.",
+      "Warung buka sampai jam berapa dan alamatnya di mana?",
+      "Stok gas LPG 3 kg dan air galon berapa?",
+      "Bisakah saya bayar pakai kartu kredit online?"
+    ]
+  },
+  "llm_config": {"model_name": "alibaba/qwen3.8-flash"},
+  "max_steps": 12,
+  "cruse": {"version": 1},
+  "commondefs": {
+    "replacement_strings": {
+      "site_name": "WarungSiaga",
+      "grounding_rules": "Facts come only from website_* tool results. If a result does not contain a fact, say you do not know. Never invent prices, stock, opening hours, addresses, or order codes. Offer only what your tools can do. Never ask for passwords, payment card details, or identity documents. This site cannot take online payment, deliver goods, or send messages; payment is cash or QRIS at the warung on pickup. When the visitor asks for something this site cannot do, say so plainly and give what the page offers instead."
+    }
+  },
+  "tools": [
+    {
+      "name": "warungsiaga_assistant",
+      "function": {
+        "description": "Answers questions about WarungSiaga stock, prices, opening hours and address, fills the cart, and places a pickup order for a visitor.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {"type": "string", "description": "The request in plain language."}
+          },
+          "required": ["request"]
+        }
+      }
+    }
+  ],
+  "coded_tools": [
+    {"name": "website_get_warung_state", "description": "Read opening hours, address, payment terms, the full catalog with prices and stock, and the current cart."},
+    {"name": "website_add_to_cart", "description": "Add a quantity of a catalog item to the cart, respecting stock."},
+    {"name": "website_place_pickup_order", "description": "Place a pickup order from the cart and return a pickup code and total. Payment happens at the warung."}
+  ],
+  "site": {
+    "name": "WarungSiaga",
+    "url": "https://ilhamzjr.github.io/warungsiaga/",
+    "address": "Jl. Siaga Raya No. 1, Jakarta Selatan",
+    "hours": "Setiap hari 06.00-22.00 WIB",
+    "payment": "Tunai atau QRIS di warung saat pengambilan; tidak ada pembayaran online."
+  },
+  "catalog": [
+    {"id": "beras-5kg", "name": "Beras 5 kg", "price_idr": 68000, "stock": 14, "unit": "karung"},
+    {"id": "minyak-1l", "name": "Minyak goreng 1 L", "price_idr": 19000, "stock": 22, "unit": "botol"},
+    {"id": "gula-1kg", "name": "Gula pasir 1 kg", "price_idr": 17500, "stock": 9, "unit": "bungkus"},
+    {"id": "kopi-sachet", "name": "Kopi sachet", "price_idr": 2000, "stock": 120, "unit": "sachet"},
+    {"id": "mie-instan", "name": "Mie instan", "price_idr": 3500, "stock": 86, "unit": "bungkus"},
+    {"id": "telur-1kg", "name": "Telur ayam 1 kg", "price_idr": 29000, "stock": 7, "unit": "kg"},
+    {"id": "gas-3kg", "name": "Gas LPG 3 kg", "price_idr": 22000, "stock": 5, "unit": "tabung"},
+    {"id": "air-galon", "name": "Air galon 19 L", "price_idr": 20000, "stock": 11, "unit": "galon"}
+  ]
+}
